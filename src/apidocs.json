@@ -1,0 +1,890 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LearnCheck! API",
+    "version": "2.0.0",
+    "description": "API kuis formatif berbasis AI (Gemini dengan cadangan Groq). Soal dibuat dari materi tutorial, dilengkapi progress, riwayat per user, insight kesulitan, hint, dan ringkasan materi."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/quiz/generate": {
+      "post": {
+        "summary": "Generate soal (bank soal bersama, cadangan Groq bila Gemini gagal)",
+        "description": "Dibatasi 10 permintaan per menit per IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "level"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "level": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ]
+                  },
+                  "userId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Soal berhasil dibuat"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          },
+          "404": {
+            "description": "Materi tidak ditemukan"
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan"
+          },
+          "503": {
+            "description": "Semua provider AI gagal"
+          }
+        }
+      }
+    },
+    "/quiz/hint": {
+      "post": {
+        "summary": "Petunjuk (hint) untuk satu soal tanpa membocorkan jawaban",
+        "description": "Bila AI gagal, mengembalikan petunjuk berupa nama bagian materi (fallback: true). Dibatasi 30 per menit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "question",
+                  "options"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "question": {
+                    "type": "string"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "concept": {
+                    "type": "string"
+                  },
+                  "hintLevel": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/summary": {
+      "post": {
+        "summary": "Ringkasan materi untuk konsep yang masih lemah",
+        "description": "Dibatasi 10 per menit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "concepts": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/tutorial/heading": {
+      "get": {
+        "summary": "Judul tutorial",
+        "parameters": [
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          },
+          "404": {
+            "description": "Tutorial tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/quiz/progress": {
+      "get": {
+        "summary": "Ambil progress",
+        "parameters": [
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      },
+      "post": {
+        "summary": "Simpan progress",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "userId",
+                  "level",
+                  "progress"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "userId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "level": {
+                    "type": "integer"
+                  },
+                  "progress": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/cache": {
+      "get": {
+        "summary": "Ambil cache soal",
+        "parameters": [
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      },
+      "post": {
+        "summary": "Simpan cache soal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "userId",
+                  "level",
+                  "quiz"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "userId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "level": {
+                    "type": "integer"
+                  },
+                  "quiz": {
+                    "type": "object",
+                    "required": [
+                      "quizData"
+                    ],
+                    "properties": {
+                      "tutorial": {
+                        "type": "object"
+                      },
+                      "meta": {
+                        "type": "object"
+                      },
+                      "quizData": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/clear": {
+      "delete": {
+        "summary": "Hapus cache dan/atau progress satu soal set",
+        "parameters": [
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "name": "cache",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "progress",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/history": {
+      "get": {
+        "summary": "Riwayat kuis milik satu user",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      },
+      "post": {
+        "summary": "Simpan riwayat (skor dihitung ulang di server bila quizData dikirim)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "userId",
+                  "level",
+                  "score",
+                  "totalQuestions"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "userId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "level": {
+                    "type": "integer"
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "totalQuestions": {
+                    "type": "integer"
+                  },
+                  "quizData": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "userAnswers": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/history/clear": {
+      "delete": {
+        "summary": "Hapus riwayat satu user (opsional per tutorial)",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/insights": {
+      "get": {
+        "summary": "Insight: konsep lemah/kuat, rekomendasi level, refleksi terakhir",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          },
+          {
+            "name": "tutorialId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/reflection": {
+      "post": {
+        "summary": "Simpan self-reflection (rating pemahaman 1-5)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tutorialId",
+                  "userId",
+                  "level",
+                  "rating"
+                ],
+                "properties": {
+                  "tutorialId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "userId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "level": {
+                    "type": "integer"
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "historyId": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          }
+        }
+      }
+    },
+    "/quiz/cache/clear-all": {
+      "delete": {
+        "summary": "ADMIN: kosongkan seluruh Redis",
+        "description": "Butuh header x-admin-key sesuai ADMIN_API_KEY. Dinonaktifkan bila env kosong.",
+        "parameters": [
+          {
+            "name": "x-admin-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "401": {
+            "description": "Kunci salah"
+          },
+          "403": {
+            "description": "Dinonaktifkan"
+          }
+        }
+      }
+    },
+    "/users/{id}/preferences": {
+      "get": {
+        "summary": "Preferensi tampilan user dari LMS",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Angka atau teks aman (huruf, angka, _ dan -)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil"
+          },
+          "400": {
+            "description": "Validasi gagal"
+          },
+          "503": {
+            "description": "API eksternal tidak tersedia"
+          }
+        }
+      }
+    }
+  }
+}

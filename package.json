@@ -1,0 +1,39 @@
+{
+  "name": "backend-dc-02",
+  "version": "3.0.0",
+  "description": "LearnCheck! backend: AI quiz generation (Gemini + Groq fallback), progress, history, and insights",
+  "main": "src/server.js",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon --ext js,json,md --watch src --watch content src/server.js",
+    "lint": "eslint .",
+    "test": "node --experimental-test-module-mocks --test \"tests/**/*.test.js\"",
+    "content:lint": "node scripts/content-lint.mjs",
+    "content:preview-quiz": "node scripts/preview-quiz.mjs",
+    "dev:fake": "node --experimental-test-module-mocks scripts/dev-fake.mjs"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@upstash/redis": "^1.35.8",
+    "axios": "^1.13.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "helmet": "^7.2.0",
+    "joi": "^18.0.2",
+    "serverless-http": "^4.0.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "nodemon": "^3.1.10"
+  }
+}
